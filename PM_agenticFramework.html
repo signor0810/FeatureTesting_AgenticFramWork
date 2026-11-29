@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PM Agentic Framework</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+    /* Layout: single column; flow chart first, then agent specs, guardrails, templates and folder purposes. Dark-only, matching the Orca lab page. */
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-light: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent-blue: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-rose: #fb7185;
+      --accent-purple: #c084fc;
+      --accent-cyan: #22d3ee;
+      --rose-fill: rgba(251, 113, 133, 0.16);
+      --emerald-fill: rgba(52, 211, 153, 0.14);
+      --amber-fill: rgba(251, 191, 36, 0.10);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      font-size: 15px;
+      padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    }
+    code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.85em; color: var(--accent-cyan); word-break: break-word; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      text-wrap: balance;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-indigo));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    header p { color: var(--muted); font-size: 0.95rem; max-width: 760px; margin: 0 auto; }
+    nav.toc { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+    nav.toc a {
+      font-size: 0.8rem; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); border-radius: 999px; padding: 3px 12px;
+    }
+    nav.toc a:hover { color: var(--text); border-color: var(--accent-blue); }
+    a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+
+    .section-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin: 40px 0 14px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      scroll-margin-top: 16px;
+    }
+    .section-title .badge {
+      font-size: 0.74rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--surface-light);
+      color: var(--accent-blue);
+      border: 1px solid var(--border);
+    }
+    .lead { color: var(--muted); font-size: 0.9rem; margin: -4px 0 14px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      min-width: 0;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .card-title { font-size: 1.02rem; font-weight: 700; }
+    .tag { font-size: 0.72rem; font-weight: 600; padding: 3px 9px; border-radius: 6px; white-space: nowrap; }
+    .tag-blue { background: rgba(56, 189, 248, 0.15); color: var(--accent-blue); }
+    .tag-amber { background: rgba(251, 191, 36, 0.15); color: var(--accent-amber); }
+    .tag-indigo { background: rgba(129, 140, 248, 0.15); color: var(--accent-indigo); }
+    .tag-emerald { background: rgba(52, 211, 153, 0.15); color: var(--accent-emerald); }
+    .tag-rose { background: rgba(251, 113, 133, 0.15); color: var(--accent-rose); }
+    .card p { font-size: 0.88rem; color: var(--muted); }
+    .card strong, li strong { color: var(--text); }
+
+    ol.num { padding-left: 1.5em; display: grid; gap: 4px; }
+    ol.num li { font-size: 0.86rem; color: var(--muted); padding-left: 2px; }
+    ol.num li::marker { color: var(--accent-blue); font-weight: 700; font-variant-numeric: tabular-nums; }
+    ol.num ol.num { margin-top: 4px; }
+
+    /* Flow diagram */
+    .figure-card { padding: 18px 16px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; font-size: 0.8rem; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .sw { display: inline-block; width: 26px; height: 14px; }
+    .sw.h { background: var(--rose-fill); border: 1.5px solid var(--accent-rose); border-radius: 7px; }
+    .sw.m { background: var(--emerald-fill); border: 1.5px solid var(--accent-emerald); border-radius: 2px; }
+    .sw.g { background: var(--amber-fill); border: 1.5px dashed var(--accent-amber); border-radius: 2px; }
+    .sw.l { height: 0; border-top: 2px solid var(--accent-indigo); }
+    .fig-scroll { overflow-x: auto; }
+    figure svg { display: block; width: 100%; max-width: 620px; min-width: 400px; height: auto; margin: 0 auto; }
+    figcaption { margin-top: 12px; }
+    .fd-box { fill: var(--surface-light); stroke: var(--border); stroke-width: 1; }
+    .fd-box.pm { stroke: var(--accent-indigo); stroke-width: 1.5; }
+    .fd-box.sys { fill: none; stroke: var(--muted); stroke-dasharray: 4 3; }
+    .fd-box.end { fill: none; stroke: var(--accent-rose); }
+    .fd-t { fill: var(--text); font-size: 12px; font-weight: 700; }
+    .fd-s { fill: var(--muted); font-size: 10.5px; }
+    .fd-line { stroke: var(--muted); stroke-width: 1.3; fill: none; }
+    .fd-loop { stroke: var(--accent-indigo); stroke-width: 1.4; fill: none; }
+    .fd-lbl { fill: var(--muted); font-size: 10px; }
+    .fd-loop-lbl { fill: var(--accent-indigo); font-size: 10px; font-weight: 600; }
+    .fd-head { fill: var(--muted); }
+    .fd-head-loop { fill: var(--accent-indigo); }
+    .chip-h { fill: var(--rose-fill); stroke: var(--accent-rose); stroke-width: 1.2; }
+    .chip-m { fill: var(--emerald-fill); stroke: var(--accent-emerald); stroke-width: 1.2; }
+    .chip-g { fill: var(--amber-fill); stroke: var(--accent-amber); stroke-width: 1.2; stroke-dasharray: 3 2; }
+    .chip-t { fill: var(--text); font-size: 10.5px; }
+    /* Context lifetime timeline */
+    .lc-ctx { fill: rgba(129, 140, 248, 0.22); stroke: var(--accent-indigo); stroke-width: 1.2; }
+    .lc-wait { fill: none; stroke: var(--accent-rose); stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .lc-job { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .lc-file { fill: var(--emerald-fill); stroke: var(--accent-emerald); stroke-width: 1.2; }
+    .lc-tick { stroke: var(--accent-emerald); stroke-width: 1; stroke-dasharray: 2 3; }
+    .lc-row { fill: var(--muted); font-size: 11px; }
+    .lc-t { fill: var(--text); font-size: 10px; }
+    .sw.ctx { background: rgba(129, 140, 248, 0.22); border: 1.5px solid var(--accent-indigo); border-radius: 2px; }
+    .sw.wait { border: 1.5px dashed var(--accent-rose); border-radius: 2px; }
+    .sw.job { border: 1.5px dashed var(--muted); border-radius: 2px; }
+    .sw.file { background: var(--emerald-fill); border: 1.5px solid var(--accent-emerald); border-radius: 2px; }
+
+    /* Role cards */
+    .role-list { display: grid; gap: 10px; }
+    details.role {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--c, var(--accent-blue));
+      border-radius: 12px;
+    }
+    details.role[open] { border-color: var(--c, var(--accent-blue)); }
+    details.role summary {
+      list-style: none; cursor: pointer; padding: 14px 18px;
+      display: grid; grid-template-columns: 40px 210px 1fr auto; gap: 12px; align-items: center;
+    }
+    details.role summary > * { min-width: 0; }
+    details.role summary::-webkit-details-marker { display: none; }
+    .role-no { font-size: 0.8rem; color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .role-name { font-weight: 700; font-size: 0.98rem; }
+    .role-name small { display: block; font-weight: 400; color: var(--muted); font-size: 0.75rem; }
+    .role-one { font-size: 0.84rem; color: var(--muted); }
+    .chev { color: var(--muted); font-size: 0.8rem; transition: transform 0.15s; }
+    details.role[open] .chev { transform: rotate(90deg); }
+    .role-body { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 0 18px 18px; }
+    .facet { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+    .facet h5 { font-size: 0.8rem; letter-spacing: 0.5px; margin-bottom: 6px; }
+    .facet.in h5 { color: var(--accent-cyan); }
+    .facet.out h5 { color: var(--accent-purple); }
+    .facet.rec h5 { color: var(--accent-indigo); }
+    .facet.skill h5 { color: var(--accent-blue); }
+    .facet.guard h5 { color: var(--accent-amber); }
+    .facet.hand h5 { color: var(--accent-emerald); }
+    .facet.pass h5 { color: var(--accent-rose); }
+    .facet.model h5 { color: var(--text); }
+    .facet.wide { grid-column: 1 / -1; }
+    .facet ol.num li { font-size: 0.82rem; }
+    .file-ref { grid-column: 1 / -1; font-size: 0.76rem; color: var(--muted); }
+
+    footer { margin-top: 44px; text-align: center; font-size: 0.82rem; color: var(--muted); }
+
+    @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+    @media (max-width: 860px) {
+      .grid-2, .grid-3, .role-body { grid-template-columns: 1fr; }
+      details.role summary { grid-template-columns: 32px 1fr auto; }
+      .role-one { display: none; }
+    }
+  
+    .facet.hitl h5 { color: var(--accent-rose); }
+    .facet.skill2 h5 { color: var(--accent-cyan); }
+    .facet .oss { display: block; font-size: 0.76rem; margin-top: 2px; }
+    .oss a, a.ext { color: var(--accent-blue); text-decoration: none; overflow-wrap: anywhere; }
+    .oss a:hover, a.ext:hover { text-decoration: underline; }
+    .note { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+    .fd-sep { stroke: var(--border); stroke-width: 1; stroke-dasharray: 4 4; }
+    .tbl { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; min-width: 680px; font-size: 0.84rem; }
+    th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--border); color: var(--muted); }
+    th { color: var(--text); font-weight: 600; font-size: 0.8rem; }
+    td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
+    td.no { color: var(--accent-rose); }
+    td.yes { color: var(--accent-emerald); }
+    .layers { display: grid; gap: 8px; }
+    .layer { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: 12px; align-items: start; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
+    .layer b { font-variant-numeric: tabular-nums; color: var(--accent-amber); font-size: 1.05rem; }
+    .layer p { font-size: 0.86rem; color: var(--muted); }
+    .layer p strong { color: var(--text); }
+    .folder-list { display: grid; gap: 6px; }
+    .folder-list div { display: grid; grid-template-columns: minmax(0, 16rem) minmax(0, 1fr); gap: 12px; font-size: 0.85rem; color: var(--muted); padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .folder-list div:last-child { border-bottom: 0; }
+    @media (max-width: 860px) { .folder-list div { grid-template-columns: 1fr; gap: 2px; } .layer { grid-template-columns: 1.8rem minmax(0, 1fr); } }
+</style>
+  <div class="container">
+    <header>
+      <h1>PM Agentic Framework</h1>
+      <p>一個專案、一個 PM。流程寫在 PM 裡；7 個功能 agent 各有輸入、輸出、完成條件與需要的 skill；人類把關由權限、hook 與腳本強制。三個範本：Claude Code、Cursor CLI、OpenCode。</p>
+      <nav class="toc" aria-label="目錄">
+        <a href="#flow">流程圖</a><a href="#agents">Agent 規格</a><a href="#base-skills">共同 skill 需求</a><a href="#selection">skill 選擇流程</a>
+        <a href="#guardrails">人類介入的護欄</a><a href="#cli">各 CLI 支援</a><a href="#templates">三個範本</a><a href="#folders">資料夾用途</a><a href="#verify">待驗證</a>
+      </nav>
+    </header>
+
+    <div class="section-title" id="flow"><span>流程圖：PM 帶領，人類把關、機器檢查與系統護欄的位置</span><span class="badge">S0–S6＋主線外</span></div>
+    <div class="card figure-card">
+      <div class="legend">
+        <span><i class="sw h"></i>人類介入（HITL）</span><span><i class="sw m"></i>機器檢查</span><span><i class="sw g"></i>系統護欄（強制）</span><span><i class="sw l"></i>S5 決策後的回圈</span>
+      </div>
+      <figure>
+        <div class="fig-scroll">
+          <svg viewBox="0 0 412 930" role="img" aria-label="PM 在最上方帶領流程。S0 Researcher 到 S6 Report-Writer 依序進行，人類介入在 S0 共識、Gate A、Gate B、S4 請教、S5 決策、Gate C；主線之外由 Data Cleaner 經 Gate D 清理。S5 可回到 S3、S2 或 S1。">
+            <defs>
+              <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fd-head" d="M0,0 L10,5 L0,10 z"/></marker>
+              <marker id="ahl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fd-head-loop" d="M0,0 L10,5 L0,10 z"/></marker>
+            </defs>
+            <rect class="fd-box pm" x="104" y="16" width="170" height="44" rx="8"/>
+            <text class="fd-t" x="116" y="35">PM（主 agent）</text>
+            <text class="fd-s" x="116" y="51">每一步：Brief → 驗收 → commit</text>
+            <rect class="chip-g" x="284" y="29" width="120" height="18" rx="2"/><text class="chip-t" x="293" y="42">只有 PM 寫 STATE.md</text>
+            <line class="fd-line" x1="189" y1="60" x2="189" y2="90" marker-end="url(#ah)"/>
+            <text class="fd-lbl" x="195" y="79">Brief</text>
+            <rect class="fd-box " x="104" y="92" width="170" height="46" rx="8"/>
+            <text class="fd-t" x="116" y="111">S0 Researcher</text>
+            <text class="fd-s" x="116" y="128">調研：背景摘要＋風險</text>
+            <rect class="chip-h" x="284" y="95" width="120" height="18" rx="9"/><text class="chip-t" x="293" y="108">你確認共識</text>
+            <rect class="chip-g" x="284" y="117" width="120" height="18" rx="2"/><text class="chip-t" x="293" y="130">codebase 唯讀</text>
+            <line class="fd-line" x1="189" y1="138" x2="189" y2="166" marker-end="url(#ah)"/>
+            <text class="fd-lbl" x="195" y="157">共識後</text>
+            <rect class="fd-box " x="104" y="168" width="170" height="46" rx="8"/>
+            <text class="fd-t" x="116" y="187">S1 Test Plan Builder</text>
+            <text class="fd-s" x="116" y="204">立項：KPI＋邊界＋停止條件</text>
+            <rect class="chip-h" x="284" y="171" width="120" height="18" rx="9"/><text class="chip-t" x="293" y="184">Gate A 簽 Test Plan</text>
+            <rect class="chip-g" x="284" y="193" width="120" height="18" rx="2"/><text class="chip-t" x="293" y="206">只寫 test_plans/</text>
+            <line class="fd-line" x1="189" y1="214" x2="189" y2="242" marker-end="url(#ah)"/>
+            <text class="fd-lbl" x="195" y="233">Test Plan（已簽）</text>
+            <rect class="fd-box " x="104" y="244" width="170" height="46" rx="8"/>
+            <text class="fd-t" x="116" y="263">S2 Recipe Tuner</text>
+            <text class="fd-s" x="116" y="280">配方：版本化＋模擬</text>
+            <rect class="chip-m" x="284" y="247" width="120" height="18" rx="2"/><text class="chip-t" x="293" y="260">模擬達標</text>
+            <rect class="chip-g" x="284" y="269" width="120" height="18" rx="2"/><text class="chip-t" x="293" y="282">只在 sim/ 執行</text>
+            <line class="fd-line" x1="189" y1="290" x2="189" y2="318" marker-end="url(#ah)"/>
+            <text class="fd-lbl" x="195" y="309">recipe vN</text>
+            <rect class="fd-box " x="104" y="320" width="170" height="46" rx="8"/>
+            <text class="fd-t" x="116" y="339">S3 Runner・準備</text>
+            <text class="fd-s" x="116" y="356">不可變輪次＋diff</text>
+            <rect class="chip-h" x="284" y="323" width="120" height="18" rx="9"/><text class="chip-t" x="293" y="336">Gate B 簽這一輪</text>
+            <rect class="chip-g" x="284" y="345" width="120" height="18" rx="2"/><text class="chip-t" x="293" y="358">只改允許的參數</text>
+            <line class="fd-line" x1="189" y1="366" x2="189" y2="394" marker-end="url(#ah)"/>
+            <text class="fd-lbl" x="195" y="385">Gate B 已簽</text>
+            <rect class="fd-box " x="104" y="396" width="170" height="46" rx="8"/>
+            <text class="fd-t" x="116" y="415">S3 Runner・送件</text>
+            <text class="fd-s" x="116" y="432">送完就結束 → Job Meta</text>
+            <rect class="chip-g" x="284" y="399" width="120" height="18" rx="2"/><text class="chip-t" x="293" y="412">submit_job.sh 驗簽核</text>
+            <rect class="chip-g" x="284" y="421" width="120" height="18" rx="2"/><text class="chip-t" x="293" y="434">hook 擋寫 approvals/</text>
+            <line class="fd-line" x1="189" y1="442" x2="189" y2="470" marker-end="url(#ah)"/>
+            <text class="fd-lbl" x="195" y="461">Job Meta</text>
+            <rect class="fd-box sys" x="104" y="472" width="170" height="46" rx="8"/>
+            <text class="fd-t" x="116" y="491">等待 Job</text>
+            <text class="fd-s" x="116" y="508">節點監控寫事件</text>
+            <rect class="chip-g" x="284" y="475" width="120" height="18" rx="2"/><text class="chip-t" x="293" y="488">不輪詢、不空等</text>
+            <rect class="chip-g" x="284" y="497" width="120" height="18" rx="2"/><text class="chip-t" x="293" y="510">log 不進 PM</text>
+            <line class="fd-line" x1="189" y1="518" x2="189" y2="546" marker-end="url(#ah)"/>
+            <text class="fd-lbl" x="195" y="537">完成事件</text>
+            <rect class="fd-box " x="104" y="548" width="170" height="46" rx="8"/>
+            <text class="fd-t" x="116" y="567">S4 Analyzer</text>
+            <text class="fd-s" x="116" y="584">診斷日誌＋趨勢圖</text>
+            <rect class="chip-m" x="284" y="551" width="120" height="18" rx="2"/><text class="chip-t" x="293" y="564">sanity check</text>
+            <rect class="chip-h" x="284" y="573" width="120" height="18" rx="9"/><text class="chip-t" x="293" y="586">S4 請教（需要時）</text>
+            <line class="fd-line" x1="189" y1="594" x2="189" y2="622" marker-end="url(#ah)"/>
+            <text class="fd-lbl" x="195" y="613">診斷日誌</text>
+            <rect class="fd-box pm" x="104" y="624" width="170" height="46" rx="8"/>
+            <text class="fd-t" x="116" y="643">S5 決策（PM＋你）</text>
+            <text class="fd-s" x="116" y="660">結論＋2–3 個選項</text>
+            <rect class="chip-h" x="284" y="627" width="120" height="18" rx="9"/><text class="chip-t" x="293" y="640">你拍板下一步</text>
+            <rect class="chip-g" x="284" y="649" width="120" height="18" rx="2"/><text class="chip-t" x="293" y="662">矛盾不自行裁定</text>
+            <line class="fd-line" x1="189" y1="670" x2="189" y2="698" marker-end="url(#ah)"/>
+            <text class="fd-lbl" x="195" y="689">里程碑／排程</text>
+            <rect class="fd-box " x="104" y="700" width="170" height="46" rx="8"/>
+            <text class="fd-t" x="116" y="719">S6 Report-Writer</text>
+            <text class="fd-s" x="116" y="736">日報・週報・RD・客戶・定版</text>
+            <rect class="chip-g" x="284" y="703" width="120" height="18" rx="2"/><text class="chip-t" x="293" y="716">只引用已驗收數字</text>
+            <rect class="chip-h" x="284" y="725" width="120" height="18" rx="9"/><text class="chip-t" x="293" y="738">Gate C 對外文件</text>
+            <line class="fd-line" x1="189" y1="746" x2="189" y2="774" marker-end="url(#ah)"/>
+            <text class="fd-lbl" x="195" y="765">Gate C 已簽</text>
+            <rect class="fd-box end" x="104" y="776" width="170" height="46" rx="8"/>
+            <text class="fd-t" x="116" y="795">reports/final／送出</text>
+            <text class="fd-s" x="116" y="812">由你或 PM 送出</text>
+            <rect class="chip-g" x="284" y="779" width="120" height="18" rx="2"/><text class="chip-t" x="293" y="792">final/ 需 Gate C</text>
+            <rect class="chip-g" x="284" y="801" width="120" height="18" rx="2"/><text class="chip-t" x="293" y="814">不自行寄送</text>
+            <polyline class="fd-loop" points="104,630 44,630 44,343 102,343" marker-end="url(#ahl)"/>
+            <text class="fd-loop-lbl" x="50" y="626">只換參數</text>
+            <polyline class="fd-loop" points="104,647 30,647 30,267 102,267" marker-end="url(#ahl)"/>
+            <text class="fd-loop-lbl" x="36" y="643">新配方</text>
+            <polyline class="fd-loop" points="104,664 16,664 16,191 102,191" marker-end="url(#ahl)"/>
+            <text class="fd-loop-lbl" x="22" y="660">改方向</text>
+            <line class="fd-sep" x1="8" y1="842" x2="404" y2="842"/>
+            <text class="fd-lbl" x="8" y="858">主線之外（每週或磁碟不足）</text>
+            <rect class="fd-box" x="104" y="870" width="170" height="46" rx="8"/>
+            <text class="fd-t" x="116" y="889">Data Cleaner</text>
+            <text class="fd-s" x="116" y="906">只清已取得 insight 的資料</text>
+            <rect class="chip-h" x="284" y="873" width="120" height="18" rx="9"/><text class="chip-t" x="293" y="886">Gate D 簽清單</text>
+            <rect class="chip-g" x="284" y="895" width="120" height="18" rx="2"/><text class="chip-t" x="293" y="908">cleanup.sh 先隔離</text>
+          </svg>
+        </div>
+        <figcaption>
+          <ol class="num">
+            <li>中間是主流程，右側是每一步的把關點：粉紅圓角是<strong>人類介入</strong>，綠色是<strong>機器檢查</strong>，黃色虛線是<strong>系統強制的護欄</strong>。</li>
+            <li>每一個箭頭都經過 PM：PM 寫 Brief、驗收交付物、更新 <code>STATE.md</code> 並 commit。功能 agent 之間不直接派工。</li>
+            <li>S1 簽核後若既有配方可用，跳過 S2 直接到 S3。</li>
+            <li>S4 請教：Analyzer 第一次看新資料或卡住時停下，經 PM 把請教單交給你，你回覆後重派。</li>
+          </ol>
+        </figcaption>
+      </figure>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <div class="card-header"><div class="card-title">流程描述（寫在 PM 的 agent 定義裡）</div><span class="tag tag-indigo">PM 依此運轉</span></div>
+      <ol class="num"><li><strong>S0 調研</strong>：派 <code>researcher</code>。交付背景摘要與風險清單 → 你確認共識，原話記入 LAB_NOTEBOOK。</li><li><strong>S1 立項</strong>：派 <code>test-plan-builder</code>。交付 Test Plan → <strong>Gate A</strong>（你簽）。</li><li><strong>S2 配方</strong>（需要新的調參邏輯時）：派 <code>recipe-tuner</code>，在模擬沙盒驗證，達標才往下；既有配方可用就跳過。</li><li><strong>S3 準備</strong>：派 <code>runner</code> 產生輪次與 diff → <strong>Gate B</strong>（你簽）。</li><li><strong>S3 送件</strong>：再派 <code>runner</code> 經 <code>scripts/submit_job.sh</code> 送件，寫 Job Meta 後立即結束。</li><li><strong>等待 Job</strong>：不派任何 agent、不輪詢；收到完成或失敗事件才繼續。</li><li><strong>S4 分析</strong>：派 <code>analyzer</code>。回報 <code>needs_human_idea</code> 時進 <strong>S4 請教</strong>：把請教單交給你，你回覆後帶著 <code>human_input</code> 重派。</li><li><strong>S5 決策</strong>：整理結論與 2–3 個選項，你拍板：只換參數 → S3；需要新配方 → S2；改方向或 KPI → S1（重簽 Gate A）；里程碑 → S6。</li><li><strong>S6 彙報</strong>：派 <code>report-writer</code>。對外文件 → <strong>Gate C</strong>（你簽）後才可寫入 <code>reports/final/</code> 或送出。</li><li><strong>主線之外</strong>：每週或磁碟不足時派 <code>data-cleaner</code> → <strong>Gate D</strong>（你簽）→ <code>scripts/cleanup.sh</code> 先隔離、後清除。</li><li><strong>每次交接</strong>：驗收交付物 → 更新 STATE.md → git commit → 寫下一份 Brief。</li></ol>
+    </div>
+
+    <div class="section-title" id="agents"><span>Agent 規格</span><span class="badge">點擊展開</span></div>
+    <p class="lead">每個 agent 列出輸入（從哪裡來）、輸出（產生什麼、寫到哪）、完成條件、護欄、交接、人類介入，以及需要的 skill（必要／次要，附開源參考）。skill 尚未選定，內部可能有更合適的版本。</p>
+    <div class="role-list">
+      <details class="role" style="--c: var(--accent-indigo);">
+        <summary>
+          <span class="role-no">全程</span>
+          <span class="role-name">Project Orchestrator<small>專案總管・主 agent・Opus</small></span>
+          <span class="role-one">流程擁有者：派工、驗收、記錄、轉交你的決策</span>
+          <span class="chev">▶</span>
+        </summary>
+        <div class="role-body">
+          <div class="facet in"><h5>輸入（從哪裡來）</h5><ol class="num"><li>你的指示、簽核與決策：對話、<code>approvals/</code></li><li>專案目標與目前進度：<code>PROJECT_BRIEF.md</code>、<code>STATE.md</code></li><li>各 agent 的交付物：<code>deliverables/</code></li><li>Job 結束事件：<code>events/</code>（監控腳本）</li><li>過去決策：<code>LAB_NOTEBOOK.md</code>、git log</li></ol></div>
+          <div class="facet out"><h5>輸出（產生什麼、寫到哪）</h5><ol class="num"><li>派工單：<code>briefs/&lt;brief_id&gt;.md</code></li><li>狀態與下一步：<code>STATE.md</code></li><li>決策與 insight：<code>LAB_NOTEBOOK.md</code></li><li>待問事項：<code>OPEN_QUESTIONS.md</code></li><li>交接紀錄：每次驗收一個 git commit</li><li>給你的請求：Gate 簽核請求、請教單、S5 選項（對話）</li></ol></div>
+          <div class="facet pass wide"><h5>完成條件</h5><ol class="num"><li>每份交付物都已接受或退回，退回時寫明缺什麼</li><li><code>STATE.md</code> 的 <code>next_action</code> 與 <code>waiting_on</code> 已更新</li><li>驗收結果已 commit</li><li>需要你處理的事已明確列出，附檔案路徑</li></ol></div>
+          <div class="facet guard"><h5>護欄</h5><ol class="num"><li>不做專業工作，只派工與驗收</li><li>不讀原始大檔與 log，只讀交付物摘要與事件</li><li>沒有 Gate B 不派送件；沒有 Gate D 不派清理</li><li>不寫 <code>approvals/</code>（hook 強制）</li><li>等待你或 Job 時先寫 STATE.md 再結束，不空轉</li></ol></div>
+          <div class="facet hand"><h5>交接</h5><ol class="num"><li>交付物通過 → 下一棒 agent（依流程）</li><li>交付物缺證據 → 退回原 agent</li><li>需要簽核或決策 → 你</li><li>子 agent 互相矛盾、同一 Brief 失敗兩次 → 你（立即）</li></ol></div>
+          <div class="facet hitl wide"><h5>人類介入</h5><ol class="num"><li>S0 共識</li><li>Gate A／B／C／D</li><li>S4 請教</li><li>S5 決策</li></ol></div>
+          <div class="facet skill"><h5>需要的 skill・必要</h5><ol class="num"><li><strong>流程導航</strong>：讀 STATE.md 判斷目前階段與下一步。例：Job 完成事件 → 派 analyzer；Gate B 未簽 → 停下等你。</li><li><strong>派工單撰寫</strong>：把目標、輸入、寫入範圍、完成條件寫成可獨立閱讀的 Brief。例：S4 Brief 要列出輸出位置、基準線與 KPI 定義。<span class="oss">開源參考：<a href="https://github.com/obra/superpowers/tree/main/skills/writing-plans">obra/superpowers · writing-plans</a></span></li><li><strong>交付物驗收</strong>：逐條對照完成條件與證據，決定接受或退回。例：診斷日誌缺「是否達門檻」欄就退回。<span class="oss">開源參考：<a href="https://github.com/obra/superpowers/tree/main/skills/verification-before-completion">obra/superpowers · verification-before-completion</a></span></li><li><strong>狀態與紀錄維護</strong>：更新 STATE.md、LAB_NOTEBOOK.md、OPEN_QUESTIONS.md 並 commit，讓新開的對話一分鐘內接上。</li><li><strong>轉交人類決策</strong>：把 Gate 請求、請教單、S5 選項整理成一頁，並把你的原話記錄下來。</li></ol></div>
+          <div class="facet skill2"><h5>需要的 skill・次要</h5><ol class="num"><li><strong>平行派工</strong>：把彼此獨立的工作同時派出，一次最多 4 個，再彙整。<span class="oss">開源參考：<a href="https://github.com/obra/superpowers/tree/main/skills/dispatching-parallel-agents">obra/superpowers · dispatching-parallel-agents</a></span></li><li><strong>事件分流</strong>：讀 Job 事件摘要判斷完成、失敗或疑似卡住，不讀 log。</li><li><strong>skill-lab 審查</strong>：看草稿的使用紀錄，提議升級、修改或封存。</li><li><strong>成本追蹤</strong>：彙整各 agent 的 token 用量與耗時，找出可降級模型的工作。</li></ol></div>
+          <div class="facet model wide"><h5>子 agent 與模型</h5><ol class="num"><li>委派 7 個功能 agent：<code>researcher</code>、<code>test-plan-builder</code>、<code>recipe-tuner</code>、<code>runner</code>、<code>analyzer</code>、<code>report-writer</code>、<code>data-cleaner</code></li><li><code>pm-deliverable-reviewer</code>（Sonnet・唯讀）：你是 PM 的驗收助手。只讀不寫。逐條比對 Brief 的完成條件，列出缺少的證據；決定權在 PM。</li><li>建議模型：Opus</li></ol></div>
+          <div class="file-ref">Claude：<code>.claude/agents/pm.md</code>　Cursor：<code>.cursor/rules/pm-orchestrator.mdc</code>　OpenCode：<code>.opencode/agents/pm.md</code></div>
+        </div>
+      </details>
+      <details class="role" style="--c: var(--accent-blue);">
+        <summary>
+          <span class="role-no">S0</span>
+          <span class="role-name">Researcher<small>調研・Opus</small></span>
+          <span class="role-one">釐清改了什麼、為什麼、風險在哪</span>
+          <span class="chev">▶</span>
+        </summary>
+        <div class="role-body">
+          <div class="facet in"><h5>輸入（從哪裡來）</h5><ol class="num"><li>派工單：<code>briefs/</code>（PM）</li><li>產品 codebase（唯讀）：PROJECT_BRIEF.md 的「資料位置」</li><li>文件、論文、網路：外部</li></ol></div>
+          <div class="facet out"><h5>輸出（產生什麼、寫到哪）</h5><ol class="num"><li>背景摘要（每點附檔案與行號）：<code>deliverables/&lt;brief_id&gt;.md</code></li><li>風險清單（影響、可能性、驗證方式）：同上</li><li>KPI 候選與未解問題：同上</li></ol></div>
+          <div class="facet pass wide"><h5>完成條件</h5><ol class="num"><li>每個主張都有檔案與行號或外部來源</li><li>風險清單每項有驗證方式</li><li>未解問題已列出，標明要問誰</li><li>事實與推測分開</li></ol></div>
+          <div class="facet guard"><h5>護欄</h5><ol class="num"><li>codebase 唯讀</li><li>搜尋字串不含內部程式碼、專案或客戶名稱</li><li>只寫 <code>deliverables/</code></li></ol></div>
+          <div class="facet hand"><h5>交接</h5><ol class="num"><li>摘要完成 → PM → 你確認共識</li><li>需要 R&amp;D 回答的問題 → PM（列入 OPEN_QUESTIONS）</li><li>範圍超出 Brief → PM</li></ol></div>
+          <div class="facet hitl wide"><h5>人類介入</h5><ol class="num"><li>S0 共識：你確認摘要後才進 S1</li></ol></div>
+          <div class="facet skill"><h5>需要的 skill・必要</h5><ol class="num"><li><strong>程式變更追蹤</strong>：比對兩個版本改了什麼、影響到哪裡。例：列出改動的函式、其呼叫者與相關設定參數。<span class="oss">開源參考：<a href="https://github.com/oaustegard/claude-skills/tree/main/exploring-codebases">oaustegard/claude-skills · exploring-codebases</a></span></li><li><strong>語意程式搜尋</strong>：在大型 codebase 中依意思找程式。例：找出所有讀取某個門檻參數的地方。<span class="oss">開源參考：<a href="https://github.com/oaustegard/claude-skills/tree/main/searching-codebases">oaustegard/claude-skills · searching-codebases</a></span></li><li><strong>文獻與網路搜尋</strong>：查演算法的已知限制、廠商文件、相關論文，且查詢不洩漏內部資訊。<span class="oss">開源參考：<a href="https://github.com/K-Dense-AI/scientific-agent-skills/tree/main/skills/literature-review">K-Dense scientific-agent-skills · literature-review</a>、<a href="https://github.com/K-Dense-AI/scientific-agent-skills/tree/main/skills/paper-lookup">K-Dense scientific-agent-skills · paper-lookup</a></span></li><li><strong>風險整理</strong>：把發現整理成影響 × 可能性 × 驗證方式的清單。</li></ol></div>
+          <div class="facet skill2"><h5>需要的 skill・次要</h5><ol class="num"><li><strong>摘要寫作</strong>：把大量發現壓成人一頁能讀完的結論。</li><li><strong>引用管理</strong>：整理來源清單，方便之後報告引用。</li></ol></div>
+          <div class="facet model wide"><h5>子 agent 與模型</h5><ol class="num"><li><code>researcher-code-scout</code>（Sonnet・唯讀）：你是 Researcher 的程式搜尋助手。只讀不寫。回傳相關檔案、行號與一句話說明，不下結論。</li><li><code>researcher-web-scout</code>（Sonnet・唯讀）：你是 Researcher 的網路與文獻搜尋助手。只讀不寫。查詢字串不得包含內部程式碼、專案或客戶名稱；每項結果附 URL。</li><li>建議模型：Opus</li></ol></div>
+          <div class="file-ref">Claude：<code>.claude/agents/researcher.md</code>　Cursor：<code>.cursor/agents/researcher.md</code>　OpenCode：<code>.opencode/agents/researcher.md</code></div>
+        </div>
+      </details>
+      <details class="role" style="--c: var(--accent-purple);">
+        <summary>
+          <span class="role-no">S1</span>
+          <span class="role-name">Test Plan Builder<small>立項・Opus</small></span>
+          <span class="role-one">把共識變成可執行、可驗收的 Test Plan</span>
+          <span class="chev">▶</span>
+        </summary>
+        <div class="role-body">
+          <div class="facet in"><h5>輸入（從哪裡來）</h5><ol class="num"><li>派工單：<code>briefs/</code>（PM）</li><li>背景摘要與共識：Researcher 的交付物、LAB_NOTEBOOK</li><li>基準線位置：PROJECT_BRIEF.md</li></ol></div>
+          <div class="facet out"><h5>輸出（產生什麼、寫到哪）</h5><ol class="num"><li>Test Plan（KPI、邊界、停止條件、模擬門檻）：<code>test_plans/TP-&lt;id&gt;-vN.md</code></li><li>Gate A 請求：<code>deliverables/&lt;brief_id&gt;.md</code></li></ol></div>
+          <div class="facet pass wide"><h5>完成條件</h5><ol class="num"><li>每個 KPI 有公式、基準線來源與門檻</li><li>允許改的參數與範圍明確</li><li>停止與改方向的條件明確</li><li>模擬門檻明確</li><li>已提出 Gate A 請求</li></ol></div>
+          <div class="facet guard"><h5>護欄</h5><ol class="num"><li>只寫 <code>test_plans/</code> 與 <code>deliverables/</code></li><li>已簽版本不修改，改版一律新版本號</li></ol></div>
+          <div class="facet hand"><h5>交接</h5><ol class="num"><li>Test Plan 完成 → PM → 你簽 Gate A</li><li>KPI 無法定義 → PM（說明缺什麼）</li></ol></div>
+          <div class="facet hitl wide"><h5>人類介入</h5><ol class="num"><li>Gate A：你簽 Test Plan</li></ol></div>
+          <div class="facet skill"><h5>需要的 skill・必要</h5><ol class="num"><li><strong>KPI 定義</strong>：把目標寫成可計算的指標。例：收斂步數、誤差率、吞吐量，各附公式與門檻。</li><li><strong>參數邊界</strong>：列出之後各輪能改哪些參數、範圍多大，其他一律不准動。</li><li><strong>停止條件</strong>：訂出成功、放棄、改方向各自的判斷條件。</li><li><strong>重複次數估計</strong>：估計要跑幾次才看得出差異，避免把雜訊當成進步。<span class="oss">開源參考：<a href="https://github.com/K-Dense-AI/scientific-agent-skills/tree/main/skills/statistical-power">K-Dense scientific-agent-skills · statistical-power</a></span></li></ol></div>
+          <div class="facet skill2"><h5>需要的 skill・次要</h5><ol class="num"><li><strong>實驗設計</strong>：安排參數組合，用較少的輪次涵蓋最多資訊。<span class="oss">開源參考：<a href="https://github.com/K-Dense-AI/scientific-agent-skills/tree/main/skills/statsmodels">K-Dense scientific-agent-skills · statsmodels</a></span></li><li><strong>模擬門檻設計</strong>：訂出配方在用真算力前必須通過的檢查。</li></ol></div>
+          <div class="facet model wide"><h5>子 agent 與模型</h5><ol class="num"><li><code>tpb-kpi-critic</code>（Opus・唯讀）：你是 KPI 挑戰者。只讀不寫。逐一檢查 KPI 是否可量測、基準線是否可靠、是否可能被事後改成對結果有利。</li><li>建議模型：Opus</li></ol></div>
+          <div class="file-ref">Claude：<code>.claude/agents/test-plan-builder.md</code>　Cursor：<code>.cursor/agents/test-plan-builder.md</code>　OpenCode：<code>.opencode/agents/test-plan-builder.md</code></div>
+        </div>
+      </details>
+      <details class="role" style="--c: var(--accent-cyan);">
+        <summary>
+          <span class="role-no">S2</span>
+          <span class="role-name">Recipe Tuner<small>配方・Sonnet</small></span>
+          <span class="role-one">把調參邏輯封裝成有版本號的配方，模擬驗證到達標</span>
+          <span class="chev">▶</span>
+        </summary>
+        <div class="role-body">
+          <div class="facet in"><h5>輸入（從哪裡來）</h5><ol class="num"><li>派工單：<code>briefs/</code>（PM）</li><li>已簽 Test Plan：<code>test_plans/</code></li><li>Analyzer 的原型或需求：<code>deliverables/</code>、<code>reports/analysis/</code></li><li>回歸資料：PROJECT_BRIEF.md 指定的位置</li></ol></div>
+          <div class="facet out"><h5>輸出（產生什麼、寫到哪）</h5><ol class="num"><li>配方（每版一個資料夾）：<code>recipes/&lt;name&gt;/vN/</code></li><li>模擬結果：<code>sim/</code></li><li>模擬報告與達標證據：<code>deliverables/&lt;brief_id&gt;.md</code></li></ol></div>
+          <div class="facet pass wide"><h5>完成條件</h5><ol class="num"><li>模擬連續 N 次（Test Plan 訂）不崩潰、不越界</li><li>指標變異在門檻內</li><li>與上一版的回歸差異已列出</li><li>新版本未覆蓋舊版本</li></ol></div>
+          <div class="facet guard"><h5>護欄</h5><ol class="num"><li>只在模擬沙盒執行，不碰正式資料</li><li>不覆蓋舊版本</li><li>未達標不得交給 Runner</li></ol></div>
+          <div class="facet hand"><h5>交接</h5><ol class="num"><li>模擬達標 → PM → Runner 可使用此配方</li><li>連續兩次不達標 → PM → 你</li></ol></div>
+          <div class="facet hitl wide"><h5>人類介入</h5><ol class="num"><li>無（機器檢查：模擬達標）；連續失敗時升級給你</li></ol></div>
+          <div class="facet skill"><h5>需要的 skill・必要</h5><ol class="num"><li><strong>配方模板化</strong>：依模板產生設定檔與相對上一版的 diff，每版獨立。</li><li><strong>模擬執行</strong>：在沙盒用小規模資料跑配方並收集指標。</li><li><strong>回歸比對</strong>：新舊版本在同一組固定資料上比較，差異超過容忍範圍就標出。</li><li><strong>實驗追蹤</strong>：記錄每次模擬的參數與結果，方便比較。<span class="oss">開源參考：<a href="https://github.com/Orchestra-Research/AI-Research-SKILLs/tree/main/13-mlops/mlflow">AI-Research-SKILLs · mlflow</a>、<a href="https://github.com/Orchestra-Research/AI-Research-SKILLs/tree/main/13-mlops/weights-and-biases">AI-Research-SKILLs · weights-and-biases</a></span></li></ol></div>
+          <div class="facet skill2"><h5>需要的 skill・次要</h5><ol class="num"><li><strong>參數搜尋</strong>：在邊界內做網格或貝葉斯搜尋，挑出值得真跑的組合。</li><li><strong>配方除錯</strong>：模擬失敗時有系統地找原因。<span class="oss">開源參考：<a href="https://github.com/obra/superpowers/tree/main/skills/systematic-debugging">obra/superpowers · systematic-debugging</a></span></li></ol></div>
+          <div class="facet model wide"><h5>子 agent 與模型</h5><ol class="num"><li><code>tuner-sim-operator</code>（Haiku）：你是 Recipe Tuner 的模擬操作員。只在 <code>sim/</code> 執行與寫入，收集結果並回報是否達標；不修改配方。</li><li>建議模型：Sonnet</li></ol></div>
+          <div class="file-ref">Claude：<code>.claude/agents/recipe-tuner.md</code>　Cursor：<code>.cursor/agents/recipe-tuner.md</code>　OpenCode：<code>.opencode/agents/recipe-tuner.md</code></div>
+        </div>
+      </details>
+      <details class="role" style="--c: var(--accent-amber);">
+        <summary>
+          <span class="role-no">S3</span>
+          <span class="role-name">Runner<small>派發・Haiku</small></span>
+          <span class="role-one">唯一動用高耗能算力的 agent；送完就走</span>
+          <span class="chev">▶</span>
+        </summary>
+        <div class="role-body">
+          <div class="facet in"><h5>輸入（從哪裡來）</h5><ol class="num"><li>派工單（含 S5 決定的參數）：<code>briefs/</code>（PM）</li><li>配方：<code>recipes/&lt;name&gt;/vN/</code></li><li>參數邊界與資源上限：<code>test_plans/</code></li><li>Gate B 簽核：<code>approvals/B-&lt;round&gt;.yaml</code>（你）</li><li>節點別名：PROJECT_BRIEF.md</li></ol></div>
+          <div class="facet out"><h5>輸出（產生什麼、寫到哪）</h5><ol class="num"><li>輪次目錄（設定、diff、preflight 結果）：<code>rounds/round_NNN/</code></li><li>Job Meta：<code>rounds/round_NNN/jobs/&lt;job_id&gt;.json</code></li><li>送件事件：<code>events/jobs.jsonl</code></li><li>原始輸出（由 Job 產生）：專案外的資料區</li></ol></div>
+          <div class="facet pass wide"><h5>完成條件</h5><ol class="num"><li>準備：輪次目錄獨立存在，diff 只含允許的參數，preflight 全過</li><li>送件：經 submit_job.sh 且 Gate B 檢查通過</li><li>Job Meta 欄位齊全、送件事件已寫入、監控已啟動</li></ol></div>
+          <div class="facet guard"><h5>護欄</h5><ol class="num"><li>送件只能走 <code>scripts/submit_job.sh</code>（腳本與 hook 雙重檢查）</li><li>只改 Brief 允許的參數</li><li>送件後立即結束，不等待 Job</li><li>暫時性錯誤最多重試一次</li><li>不寫 <code>approvals/</code></li></ol></div>
+          <div class="facet hand"><h5>交接</h5><ol class="num"><li>準備完成 → PM → 你簽 Gate B</li><li>送件成功 → PM（等待事件）</li><li>Job 完成 → PM → Analyzer</li><li>送件被拒或節點異常 → PM，絕不繞過</li></ol></div>
+          <div class="facet hitl wide"><h5>人類介入</h5><ol class="num"><li>Gate B：你簽這一輪的 diff 與節點</li></ol></div>
+          <div class="facet skill"><h5>需要的 skill・必要</h5><ol class="num"><li><strong>輪次準備</strong>：依配方產生新一輪設定與 diff，絕不原地覆蓋。</li><li><strong>送件前檢查</strong>：確認節點連得上、CPU 架構相符、磁碟夠、輸出路徑正確、參數在邊界內。</li><li><strong>送件與排程器</strong>：透過 SSH 或排程器（nohup、systemd-run、Slurm）送件，只經 submit_job.sh。<span class="oss">開源參考：<a href="https://github.com/Orchestra-Research/AI-Research-SKILLs/tree/main/09-infrastructure/skypilot">AI-Research-SKILLs · skypilot</a></span></li><li><strong>非阻塞監控</strong>：啟動節點端監控，定期追加心跳與結束事件，worker 本身不等待。</li></ol></div>
+          <div class="facet skill2"><h5>需要的 skill・次要</h5><ol class="num"><li><strong>節點診斷</strong>：查行程、記憶體、GPU、磁碟與 log 尾端，判斷 OOM、卡住或正常。<span class="oss">開源參考：<a href="https://github.com/obra/superpowers/tree/main/skills/systematic-debugging">obra/superpowers · systematic-debugging</a></span></li><li><strong>多叢集調度</strong>：依資源與排隊情況選節點。<span class="oss">開源參考：<a href="https://github.com/Orchestra-Research/AI-Research-SKILLs/tree/main/09-infrastructure/skypilot">AI-Research-SKILLs · skypilot</a></span></li></ol></div>
+          <div class="facet model wide"><h5>子 agent 與模型</h5><ol class="num"><li><code>runner-node-inspector</code>（Sonnet・唯讀）：你是節點查證員。只讀，不改檔案、不終止行程。判斷 OOM、卡住或正常，只回傳結論與 log 位置。</li><li>建議模型：Haiku</li></ol></div>
+          <div class="file-ref">Claude：<code>.claude/agents/runner.md</code>　Cursor：<code>.cursor/agents/runner.md</code>　OpenCode：<code>.opencode/agents/runner.md</code></div>
+        </div>
+      </details>
+      <details class="role" style="--c: var(--accent-emerald);">
+        <summary>
+          <span class="role-no">S4</span>
+          <span class="role-name">Analyzer<small>分析・Sonnet</small></span>
+          <span class="role-one">診斷日誌是 S5 決策的主要依據；卡住就找你</span>
+          <span class="chev">▶</span>
+        </summary>
+        <div class="role-body">
+          <div class="facet in"><h5>輸入（從哪裡來）</h5><ol class="num"><li>派工單（Job 完成後才發）：<code>briefs/</code>（PM）</li><li>原始輸出：專案外的資料區（Runner 的 Job）</li><li>Job Meta：<code>rounds/round_NNN/jobs/</code></li><li>基準線（唯讀）與前幾輪結果：PROJECT_BRIEF.md、<code>reports/analysis/</code></li><li>KPI 定義：<code>test_plans/</code></li><li>你的 idea（請教後）：Brief 的 <code>human_input</code></li></ol></div>
+          <div class="facet out"><h5>輸出（產生什麼、寫到哪）</h5><ol class="num"><li>診斷日誌：<code>reports/analysis/R&lt;NNN&gt;/diagnosis.md</code></li><li>圖表：<code>reports/analysis/R&lt;NNN&gt;/</code></li><li>請教單（需要時）：<code>deliverables/&lt;brief_id&gt;.md</code>，status: needs_human_idea</li><li>下一輪建議 1–3 個：交付物</li></ol></div>
+          <div class="facet pass wide"><h5>完成條件</h5><ol class="num"><li>sanity check 有明確 pass／fail</li><li>每個 KPI 有數值、基準、是否達門檻</li><li>facts 與 hypotheses 分開，每個假設附信心與驗證方式</li><li>圖表有單位、標題直接寫出結論</li><li>下一輪建議 1–3 個，標明是否需要新配方</li></ol></div>
+          <div class="facet guard"><h5>護欄</h5><ol class="num"><li>只分析已完成的輸出；sanity check 不過就停</li><li>推測不寫成事實；你的 idea 記為 <code>source: human</code> 的假設</li><li>只寫 <code>reports/analysis/</code> 與 <code>deliverables/</code></li><li>不決定方向，只提建議</li></ol></div>
+          <div class="facet hand"><h5>交接</h5><ol class="num"><li>診斷完成 → PM → 你在 S5 拍板</li><li>需要你的 idea → PM → 你（S4 請教）</li><li>sanity check 失敗 → PM → Runner 查證</li><li>KPI 算不出來 → PM → Test Plan Builder</li></ol></div>
+          <div class="facet hitl wide"><h5>人類介入</h5><ol class="num"><li>S4 請教（必停）：第一次分析新資料、異常無法解釋、假設互相矛盾、兩種方法結果不一致、需要 Brief 以外的資料</li></ol></div>
+          <div class="facet skill"><h5>需要的 skill・必要</h5><ol class="num"><li><strong>多格式讀取</strong>：讀 CSV、Parquet、HDF5、zarr、log；大檔串流讀取，只把統計帶回上下文。<span class="oss">開源參考：<a href="https://github.com/K-Dense-AI/scientific-agent-skills/tree/main/skills/polars">K-Dense scientific-agent-skills · polars</a>、<a href="https://github.com/K-Dense-AI/scientific-agent-skills/tree/main/skills/zarr-python">K-Dense scientific-agent-skills · zarr-python</a></span></li><li><strong>資料健全性檢查</strong>：檢查檔案完整、筆數、數值範圍、NaN、截斷，不通過就停。</li><li><strong>統計比較</strong>：判斷差異是否大於重複運行的變異，附信賴區間；避免把雜訊當進步。<span class="oss">開源參考：<a href="https://github.com/K-Dense-AI/scientific-agent-skills/tree/main/skills/statistical-analysis">K-Dense scientific-agent-skills · statistical-analysis</a>、<a href="https://github.com/K-Dense-AI/scientific-agent-skills/tree/main/skills/statsmodels">K-Dense scientific-agent-skills · statsmodels</a></span></li><li><strong>人看得懂、看得出趨勢的圖</strong>：多輪 KPI 趨勢折線加基準線與門檻線、前後對比圖、異常點標記；每張圖有單位，標題直接寫結論。<span class="oss">開源參考：<a href="https://github.com/K-Dense-AI/scientific-agent-skills/tree/main/skills/matplotlib">K-Dense scientific-agent-skills · matplotlib</a>、<a href="https://github.com/K-Dense-AI/scientific-agent-skills/tree/main/skills/seaborn">K-Dense scientific-agent-skills · seaborn</a>、<a href="https://github.com/K-Dense-AI/scientific-agent-skills/tree/main/skills/scientific-visualization">K-Dense scientific-agent-skills · scientific-visualization</a></span></li><li><strong>異常下鑽與假設</strong>：對異常趨勢下鑽，提出可驗證的假設與下一輪怎麼驗證。</li><li><strong>請教單撰寫</strong>：一頁：看到什麼、解釋不了什麼、2–3 個方向與成本、具體問題。</li></ol></div>
+          <div class="facet skill2"><h5>需要的 skill・次要</h5><ol class="num"><li><strong>互動圖</strong>：需要放大或切換時，產生可互動的圖給你看。</li><li><strong>讀取實驗追蹤</strong>：從追蹤系統拉出歷次結果。<span class="oss">開源參考：<a href="https://github.com/Orchestra-Research/AI-Research-SKILLs/tree/main/13-mlops/mlflow">AI-Research-SKILLs · mlflow</a>、<a href="https://github.com/Orchestra-Research/AI-Research-SKILLs/tree/main/13-mlops/weights-and-biases">AI-Research-SKILLs · weights-and-biases</a></span></li><li><strong>分析除錯</strong>：數字對不上時有系統地找原因。<span class="oss">開源參考：<a href="https://github.com/obra/superpowers/tree/main/skills/systematic-debugging">obra/superpowers · systematic-debugging</a></span></li></ol></div>
+          <div class="facet model wide"><h5>子 agent 與模型</h5><ol class="num"><li><code>analyzer-plotter</code>（Haiku）：你是 Analyzer 的作圖助手。依指定資料產出圖表，只寫 <code>reports/analysis/</code>；每張圖有單位與結論式標題，不解讀結果。</li><li><code>analyzer-stat-checker</code>（Sonnet・唯讀）：你是統計檢查員。只讀不寫。核對差異、信賴區間與重複運行變異，指出哪些結論在統計上站不住。</li><li>建議模型：Sonnet</li></ol></div>
+          <div class="file-ref">Claude：<code>.claude/agents/analyzer.md</code>　Cursor：<code>.cursor/agents/analyzer.md</code>　OpenCode：<code>.opencode/agents/analyzer.md</code></div>
+        </div>
+      </details>
+      <details class="role" style="--c: var(--accent-rose);">
+        <summary>
+          <span class="role-no">S6</span>
+          <span class="role-name">Report-Writer<small>彙報・Sonnet</small></span>
+          <span class="role-one">結論先行，每個數字都能追到已驗收的來源</span>
+          <span class="chev">▶</span>
+        </summary>
+        <div class="role-body">
+          <div class="facet in"><h5>輸入（從哪裡來）</h5><ol class="num"><li>派工單（報告類型、受眾、期間）：<code>briefs/</code>（PM）</li><li>已驗收的交付物：<code>deliverables/</code>＋git log</li><li>決策與脈絡：<code>LAB_NOTEBOOK.md</code></li><li>待問事項：<code>OPEN_QUESTIONS.md</code></li><li>圖表：<code>reports/analysis/</code>（Analyzer）</li></ol></div>
+          <div class="facet out"><h5>輸出（產生什麼、寫到哪）</h5><ol class="num"><li>日報：<code>reports/daily/YYYY-MM-DD.md</code></li><li>週報、R&amp;D／客戶討論文件、里程碑報告草稿：<code>reports/drafts/</code></li><li>定版（Gate C 後）：<code>reports/final/</code></li><li>出處對照表與 Gate C 請求：<code>deliverables/&lt;brief_id&gt;.md</code></li></ol></div>
+          <div class="facet pass wide"><h5>完成條件</h5><ol class="num"><li>第一段（日報為第一行）就是結論</li><li>每個數字都在出處對照表中</li><li>討論文件的每個問題都有 question_id、可回答、有期限</li><li>機密規則已套用</li><li>對外文件已提出 Gate C 請求</li></ol></div>
+          <div class="facet guard"><h5>護欄</h5><ol class="num"><li>不碰原始數據、不推估數字、不改變結論強弱</li><li><code>reports/final/</code> 需 Gate C（hook 強制）</li><li>不自行寄送</li><li>沒有新事件不產出日報</li></ol></div>
+          <div class="facet hand"><h5>交接</h5><ol class="num"><li>日報完成 → 你（直接閱讀）</li><li>對外草稿完成 → PM → 你簽 Gate C</li><li>缺數字 → PM → Analyzer</li><li>數字不一致 → PM → 你</li></ol></div>
+          <div class="facet hitl wide"><h5>人類介入</h5><ol class="num"><li>Gate C：對外文件送出前你簽</li></ol></div>
+          <div class="facet skill"><h5>需要的 skill・必要</h5><ol class="num"><li><strong>受眾導向寫作</strong>：依 R&amp;D、客戶、主管調整深度與用語，結論先行。</li><li><strong>報告模板</strong>：日報、週報、R&amp;D 討論、客戶討論、里程碑五種固定結構。</li><li><strong>出處對照</strong>：建立「主張 → 出處」表，找出沒有來源的句子。</li><li><strong>機密過濾</strong>：依受眾清單檢查不能出現的內容（其他客戶、內部程式碼、內部問題）。</li><li><strong>文件格式輸出</strong>：Markdown 轉 docx、pptx、PDF，套公司格式。<span class="oss">開源參考：<a href="https://github.com/anthropics/skills/tree/main/skills/docx">anthropics/skills · docx</a>、<a href="https://github.com/anthropics/skills/tree/main/skills/pptx">anthropics/skills · pptx</a>、<a href="https://github.com/anthropics/skills/tree/main/skills/pdf">anthropics/skills · pdf</a></span></li></ol></div>
+          <div class="facet skill2"><h5>需要的 skill・次要</h5><ol class="num"><li><strong>表格輸出</strong>：把 KPI 表輸出成 Excel 給需要的人。<span class="oss">開源參考：<a href="https://github.com/anthropics/skills/tree/main/skills/xlsx">anthropics/skills · xlsx</a></span></li><li><strong>投影片排版</strong>：把里程碑報告轉成簡報。<span class="oss">開源參考：<a href="https://github.com/anthropics/skills/tree/main/skills/pptx">anthropics/skills · pptx</a></span></li></ol></div>
+          <div class="facet model wide"><h5>子 agent 與模型</h5><ol class="num"><li><code>report-fact-checker</code>（Sonnet・唯讀）：你是出處與機密檢查員。只讀不寫。逐句核對數字是否來自已驗收的交付物，並標出受眾不能看到的內容。</li><li>建議模型：Sonnet</li></ol></div>
+          <div class="file-ref">Claude：<code>.claude/agents/report-writer.md</code>　Cursor：<code>.cursor/agents/report-writer.md</code>　OpenCode：<code>.opencode/agents/report-writer.md</code></div>
+        </div>
+      </details>
+      <details class="role" style="--c: var(--accent-amber);">
+        <summary>
+          <span class="role-no">主線外</span>
+          <span class="role-name">Data Cleaner<small>資料整理・Haiku</small></span>
+          <span class="role-one">只清已取得 insight 的資料；絕不刪錯</span>
+          <span class="chev">▶</span>
+        </summary>
+        <div class="role-body">
+          <div class="facet in"><h5>輸入（從哪裡來）</h5><ol class="num"><li>派工單（範圍、目標容量）：<code>briefs/</code>（PM）</li><li>保留規則：PROJECT_BRIEF.md</li><li>決策與引用：<code>LAB_NOTEBOOK.md</code>、<code>OPEN_QUESTIONS.md</code>、git log</li><li>磁碟掃描結果：掃描腳本</li></ol></div>
+          <div class="facet out"><h5>輸出（產生什麼、寫到哪）</h5><ol class="num"><li>清理清單（每項附證據）：<code>cleanup/CM-&lt;id&gt;.md</code></li><li>資料摘要 digest：<code>cleanup/digests/</code></li><li>保留與需先分析清單：<code>deliverables/&lt;brief_id&gt;.md</code></li></ol></div>
+          <div class="facet pass wide"><h5>完成條件</h5><ol class="num"><li>清單中沒有受保護資料</li><li>每項都有證據：已分析、已決策、沒被引用、digest 已存在</li><li>有疑慮的項目列入保留並寫理由</li><li>動作只有壓縮、降採樣或隔離，沒有直接刪除</li><li>已提出 Gate D 請求</li></ol></div>
+          <div class="facet guard"><h5>護欄</h5><ol class="num"><li>自己不刪檔，只能經 <code>scripts/cleanup.sh</code>，且需 Gate D</li><li>受保護資料永不列入；有疑慮就保留</li><li>先隔離後清除</li><li>模型不讀資料內容，只讀腳本摘要</li></ol></div>
+          <div class="facet hand"><h5>交接</h5><ol class="num"><li>清單完成 → PM → 你簽 Gate D</li><li>缺 digest 或還沒分析 → PM → Analyzer</li><li>有人要求還原 → PM → 你</li></ol></div>
+          <div class="facet hitl wide"><h5>人類介入</h5><ol class="num"><li>Gate D：你簽清理清單</li></ol></div>
+          <div class="facet skill"><h5>需要的 skill・必要</h5><ol class="num"><li><strong>磁碟掃描</strong>：依位置統計容量、修改時間、類型與產生者，不把內容讀進模型。</li><li><strong>去重</strong>：先比大小、再比部分雜湊、最後才算完整 sha256。<span class="oss">開源參考：<a href="https://github.com/Orchestra-Research/AI-Research-SKILLs/tree/main/05-data-processing/nemo-curator">AI-Research-SKILLs · nemo-curator</a></span></li><li><strong>血緣查詢</strong>：查資料是否還被未解問題、進行中的工作或待簽報告引用。</li><li><strong>資料摘要</strong>：清理前留下檔案清單、雜湊、結構、統計、樣本與重現方式。</li></ol></div>
+          <div class="facet skill2"><h5>需要的 skill・次要</h5><ol class="num"><li><strong>壓縮與降採樣</strong>：能壓縮就不搬，能留摘要就不留全量。</li></ol><p class="note">開源的「data cleaning」skill 多半是清洗表格數值，不是儲存空間整理；這裡主要靠內部自寫。</p></div>
+          <div class="facet model wide"><h5>子 agent 與模型</h5><ol class="num"><li><code>cleaner-lineage-auditor</code>（Haiku・唯讀）：你是清理清單的稽核員。只讀不寫。逐項確認沒有被引用、不是受保護資料；有疑慮就標為保留。</li><li>建議模型：Haiku</li></ol></div>
+          <div class="file-ref">Claude：<code>.claude/agents/data-cleaner.md</code>　Cursor：<code>.cursor/agents/data-cleaner.md</code>　OpenCode：<code>.opencode/agents/data-cleaner.md</code></div>
+        </div>
+      </details>
+    </div>
+
+    <div class="section-title" id="base-skills"><span>所有 agent 共同的 skill 需求</span><span class="badge">每個 agent 都要有</span></div>
+    <div class="card"><ol class="num"><li><strong>讀取派工單</strong>：讀 Brief、確認目標、輸入、寫入範圍與完成條件；缺欄位或範圍不清就先問。</li><li><strong>寫交付物</strong>：依固定格式寫 deliverables/&lt;brief_id&gt;.md：≤10 行摘要、產物路徑、每條完成條件的證據、facts 與 hypotheses 分開。<span class="oss">開源參考：<a href="https://github.com/obra/superpowers/tree/main/skills/verification-before-completion">obra/superpowers · verification-before-completion</a></span></li><li><strong>長任務續做</strong>：每完成一段就寫 checkpoint；被中斷或重派時從斷點接上，不從頭來。</li><li><strong>token 預算與被擋處理</strong>：記錄用量，80% 警告、100% 停下；速率限制退避重試，額度或登入失效就停下回報，不重試。</li><li><strong>提問與升級</strong>：卡住或需要決定時，把問題寫清楚交回 PM 後結束，不空等。</li><li><strong>機密衛生</strong>：金鑰、密碼、客戶資料不進檔案、log、搜尋字串。</li><li><strong>寫新 skill</strong>：同樣步驟做了兩次或缺少能力時，寫成 skill-lab 草稿並登記，當次就能以路徑使用。<span class="oss">開源參考：<a href="https://github.com/anthropics/skills/tree/main/skills/skill-creator">anthropics/skills · skill-creator</a>、<a href="https://github.com/obra/superpowers/tree/main/skills/writing-skills">obra/superpowers · writing-skills</a></span></li></ol></div>
+
+    <div class="section-title" id="selection"><span>skill 怎麼選</span><span class="badge">需求 → 候選 → 試用 → 選定</span></div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title" style="margin-bottom:6px;">選擇流程</div><ol class="num"><li><strong>列需求</strong>：每個 agent 的「需要的 skill」清單（必要／次要）就是需求規格。</li><li><strong>找候選</strong>：依序找內部既有的 → 開源的（本頁列的參考）→ 自己寫。</li><li><strong>安全審查</strong>：開源 skill 常附腳本，先讀過；不得有外連上傳、寫死金鑰或超出用途的指令。</li><li><strong>試用</strong>：放進 <code>skill-lab/</code> 用一兩份真實 Brief 試跑，記錄到 USAGE.jsonl。</li><li><strong>評估</strong>：成功率、輸出品質、token 用量、是否需要改寫才能符合內部格式。</li><li><strong>選定</strong>：放進各工具的正式 skill 資料夾，記錄來源與版本；在 agent 定義中配戴（Claude：<code>skills:</code>；OpenCode：permissions；Cursor：提示詞清單）。</li></ol></div>
+      <div class="card"><div class="card-title" style="margin-bottom:6px;">執行中寫新 skill（skill-lab）</div><ol class="num"><li><strong>寫</strong>：同樣步驟做了兩次或缺少能力時，寫到 <code>skill-lab/&lt;agent&gt;/&lt;skill-id&gt;/SKILL.md</code> 並登記到 <code>REGISTRY.yaml</code>。</li><li><strong>隔離</strong>：<code>skill-lab/</code> 不在任何工具的 skill 搜尋路徑內，不會被自動載入。</li><li><strong>當次就用</strong>：以路徑直接讀取使用，不依賴工具是否支援熱載入。</li><li><strong>記錄</strong>：每次使用追加一行到 <code>USAGE.jsonl</code>。</li><li><strong>升級</strong>：不同 Brief 成功 ≥2 次且沒有失敗 → PM 提議 → 你核准後放進正式 skill 資料夾。</li><li><strong>封存</strong>：14 天未用或失敗就封存；正式 skill 要改版就另寫 <code>-v2</code> 草稿。</li></ol></div>
+    </div>
+
+    <div class="section-title" id="guardrails"><span>人類介入的護欄怎麼建立</span><span class="badge">靠機制，不靠 agent 自律</span></div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px;">五層，越下層越難繞過</div>
+      <div class="layers">
+        <div class="layer"><b>1</b><p><strong>流程停點（PM 提示詞）</strong>：PM 在 Gate、S4 請教、S5 前寫好 <code>STATE.md</code> 後停下等你。最容易建立，但只是自律。</p></div>
+        <div class="layer"><b>2</b><p><strong>工具權限（allow／ask／deny）</strong>：在設定檔禁止寫 <code>approvals/</code>、禁止執行 <code>scripts/approve.sh</code> 與 <code>rm -rf</code>，<code>git push</code> 要問。由 CLI 本身執行。</p></div>
+        <div class="layer"><b>3</b><p><strong>Hook（工具執行前檢查）</strong>：三種 CLI 都在寫檔或執行指令前呼叫同一支 <code>scripts/guard.py</code>，依 <code>guardrails.json</code> 檢查寫入範圍、只有你能寫的位置、需要簽核的指令與路徑；不合就拒絕。</p></div>
+        <div class="layer"><b>4</b><p><strong>強制腳本</strong>：<code>submit_job.sh</code>（Gate B）與 <code>cleanup.sh</code>（Gate D）自己再查一次簽核，並用 git 確認被簽的內容在簽核後沒有改過。就算 hook 失效也擋得住。</p></div>
+        <div class="layer"><b>5</b><p><strong>作業系統權限</strong>：基準資料設成唯讀掛載；agent 的帳號沒有寫入權。這是最後一道防線。</p></div>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-top:16px;">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:6px;">你怎麼簽核</div>
+        <ol class="num"><li>在<strong>你自己的終端機</strong>執行 <code>scripts/approve.sh B R007 &quot;同意，限 8 小時&quot;</code>。</li><li>腳本要求工作區乾淨，寫入 <code>approvals/B-R007.yaml</code>（記下目前的 git commit、你的名字、時間、備註）並 commit。</li><li>之後 <code>submit_job.sh R007</code> 會比對：<code>rounds/round_R007/</code> 從那個 commit 之後有沒有被改過，改過就拒絕、要求重簽。</li><li>git commit 本身就是內容雜湊，所以不必另外算 sha256。</li><li>agent 被三層擋住，不能代簽：權限禁止、hook 拒絕、規則寫明。</li></ol>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:6px;">每個介入點靠什麼強制</div>
+        <ol class="num"><li><strong>S0 共識、S5 決策、S4 請教</strong>：第 1 層（PM 停下）；交付物的 <code>status</code> 讓 PM 不能略過。</li><li><strong>Gate A</strong>：第 1 層；PM 派 Recipe Tuner 或 Runner 前要找到 <code>approvals/A-*.yaml</code>。</li><li><strong>Gate B</strong>：第 2–4 層：hook 擋未簽的 <code>submit_job.sh</code>，腳本再驗 commit。</li><li><strong>Gate C</strong>：第 3 層：hook 擋未簽就寫 <code>reports/final/</code>。</li><li><strong>Gate D</strong>：第 2–4 層：同 Gate B，由 <code>cleanup.sh</code> 再驗，且只會隔離不會刪除。</li><li><strong>通知你</strong>：Stop／Notification hook 呼叫 <code>notify_human.py</code>，寫入 <code>events/human_inbox.jsonl</code>；推送到手機的管道待選。</li></ol>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <div class="card-title" style="margin-bottom:6px;">關鍵：無頭模式下「ask」等於拒絕</div>
+      <ol class="num"><li>用 <code>-p</code>／<code>run</code> 跑的 agent 沒有人能回答提示：Cursor 會拒絕需要核准的動作；Claude Code 與 OpenCode 的行為待試點確認。</li><li>所以人類核准一律做成<strong>檔案</strong>（approvals/），不依賴對話中的「可以嗎」。</li><li>需要你決定時，agent 把問題寫進交付物並結束；PM 把它整理給你，你回覆後再重派。</li></ol>
+    </div>
+
+    <div class="section-title" id="cli"><span>各 CLI 支援哪些護欄功能（依官方文件，尚未實測）</span><span class="badge">Claude Code・Cursor CLI・OpenCode</span></div>
+    <div class="card tbl">
+      <table>
+        <thead><tr><th>功能</th><th>Claude Code</th><th>Cursor CLI（agent）</th><th>OpenCode</th></tr></thead>
+        <tbody>
+          <tr><td>Hook 設定位置</td><td><code>.claude/settings.json</code>（也可寫在 agent 或 skill 的 frontmatter）</td><td><code>.cursor/hooks.json</code>＋<code>.cursor/hooks/</code></td><td><code>.opencode/plugins/*.ts</code>（JS／TS plugin）</td></tr>
+          <tr><td>工具執行前</td><td><code>PreToolUse</code></td><td><code>preToolUse</code>、<code>beforeShellExecution</code>、<code>beforeMCPExecution</code></td><td><code>tool.execute.before</code></td></tr>
+          <tr><td>擋下方式</td><td>exit 2，或輸出 <code>permissionDecision: deny</code></td><td>exit 2，或輸出 <code>permission: deny</code>；<code>failClosed</code> 讓 hook 壞掉時也擋</td><td>在 plugin 中擲出錯誤</td></tr>
+          <tr><td>改成問人</td><td class="yes">可（<code>ask</code>）</td><td class="no">preToolUse 的 ask 目前不生效；shell 類可 ask</td><td class="yes">可（權限 <code>effect: ask</code>）</td></tr>
+          <tr><td>知道是哪個子 agent</td><td class="yes">輸入含 <code>agent_type</code>，可依角色限制寫入</td><td class="no">文件未提，只能套用共同規則</td><td>待確認（plugin 輸入）</td></tr>
+          <tr><td>子 agent 啟動／結束</td><td><code>SubagentStart</code>、<code>SubagentStop</code></td><td><code>subagentStart</code>（可擋）、<code>subagentStop</code>（可追加指示）</td><td>—</td></tr>
+          <tr><td>結束與通知</td><td><code>Stop</code>、<code>Notification</code></td><td><code>stop</code></td><td>事件 hook（待確認）</td></tr>
+          <tr><td>無頭模式會執行 hook</td><td class="yes">會（<code>claude -p</code>）</td><td class="no">文件未明確寫本機 <code>agent -p</code></td><td class="yes">會（plugin 在伺服器端）</td></tr>
+          <tr><td>權限規則</td><td><code>permissions.allow／ask／deny</code>，如 <code>Edit(approvals/**)</code>、<code>Bash(git push *)</code></td><td><code>.cursor/cli.json</code> 只有 allow／deny，如 <code>Write(approvals/**)</code>、<code>Shell(rm)</code></td><td><code>permissions</code> 清單，<code>{action, resource, effect}</code>，最後符合者生效</td></tr>
+          <tr><td>依 agent 限制 skill</td><td class="yes">agent 的 <code>skills:</code> 預載</td><td class="no">不支援，改用提示詞</td><td class="yes">permissions 的 <code>action: skill</code></td></tr>
+          <tr><td>子 agent 巢狀</td><td class="yes">最多主對話下 3 層，需在 tools 加 <code>Agent</code></td><td>主 agent 加兩層</td><td>依 <code>subagent</code> 權限</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section-title" id="templates"><span>三個範本</span><span class="badge">同一份資料產生，內容一致</span></div>
+    <div class="grid-3">
+      <div class="card"><div class="card-header"><div class="card-title">template_claude</div><span class="tag tag-indigo">Claude Code</span></div><ol class="num"><li>PM：<code>.claude/agents/pm.md</code>，用 <code>claude --agent pm</code> 成為主 agent。</li><li>功能 agent 的 tools 含 <code>Agent</code>，所以可再派自己的子 agent。</li><li>護欄：<code>.claude/settings.json</code> 的權限與 PreToolUse、Stop、Notification hook。</li><li>共同規則：<code>CLAUDE.md</code>。</li></ol></div>
+      <div class="card"><div class="card-header"><div class="card-title">template_cursor</div><span class="tag tag-blue">Cursor CLI</span></div><ol class="num"><li>PM：主 agent＋<code>.cursor/rules/pm-orchestrator.mdc</code>（alwaysApply）。</li><li>功能 agent 與子 agent：<code>.cursor/agents/</code>；唯讀者 <code>readonly: true</code>。</li><li>護欄：<code>.cursor/hooks.json</code>（failClosed）與 <code>.cursor/cli.json</code>。</li><li>共同規則：<code>AGENTS.md</code>。</li></ol></div>
+      <div class="card"><div class="card-header"><div class="card-title">template_opencode</div><span class="tag tag-emerald">OpenCode</span></div><ol class="num"><li>PM：<code>.opencode/agents/pm.md</code>，<code>mode: primary</code>。</li><li>子 agent 以 permissions 限定可派的對象；助手設 <code>hidden: true</code>。</li><li>護欄：<code>opencode.jsonc</code> 權限＋<code>.opencode/plugins/guardrails.ts</code>。</li><li>共同規則：<code>AGENTS.md</code>。</li></ol></div>
+    </div>
+
+    <div class="section-title" id="folders"><span>每個資料夾的用途</span><span class="badge">幫助理解</span></div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title" style="margin-bottom:8px;">0_ProjectAgent（最上層）</div><div class="folder-list"><div><code>agent_role_specs/</code><span>完整版角色規格與共用協定（藍圖，比本框架更完整）</span></div><div><code>orca_lab_architecture.html</code><span>完整版架構總覽頁（Orca 版）</span></div><div><code>PM_agenticFramework/</code><span>本框架：prd.md、本頁、產生器與三個範本</span></div><div><code>PM_agenticFramework/template_claude/</code><span>Claude Code 版範本，複製到專案根目錄使用</span></div><div><code>PM_agenticFramework/template_cursor/</code><span>Cursor CLI 版範本</span></div><div><code>PM_agenticFramework/template_opencode/</code><span>OpenCode 版範本</span></div><div><code>PM_agenticFramework/_framework_data.py</code><span>唯一的資料來源：agent、skill 需求、資料夾、護欄</span></div><div><code>PM_agenticFramework/_generate.py</code><span>由資料來源產生三個範本與本頁；要改內容就改資料再重跑</span></div><div><code>orca_local/</code><span>Orca 安裝檔與原始碼（不進 git）</span></div><div><code>_backup_20261129_roles/</code><span>舊版角色檔備份（不進 git）</span></div></div></div>
+      <div class="card"><div class="card-title" style="margin-bottom:8px;">範本根目錄的檔案</div><div class="folder-list"><div><code>PROJECT_BRIEF.md</code><span>一頁專案說明：目標、KPI、資料位置、紅線、保留規則；PM 每次開工必讀</span></div><div><code>STATE.md</code><span>目前階段、等待中的事、下一步；新開的 PM 對話靠它接上</span></div><div><code>LAB_NOTEBOOK.md</code><span>每輪的決策、理由與你的原話</span></div><div><code>OPEN_QUESTIONS.md</code><span>要問 R&amp;D 或客戶的問題與狀態</span></div><div><code>guardrails.json</code><span>各 agent 的寫入範圍、只有你能寫的位置、需要簽核的指令與路徑；三種工具的 hook 共用</span></div><div><code>README.md</code><span>這個範本怎麼用</span></div></div></div>
+    </div>
+    <div class="card" style="margin-top:16px;"><div class="card-title" style="margin-bottom:8px;">三個範本共同的資料夾（括號內是誰寫）</div><div class="folder-list"><div><code>briefs/</code><span>PM 寫的派工單，一份工作一個檔，子 agent 只依它工作（PM）</span></div><div><code>deliverables/</code><span>各 agent 交回的交付物（摘要、產物路徑、證據）（各 agent）</span></div><div><code>approvals/</code><span>你的簽核檔（Gate A／B／C／D）；只有你能寫，用 scripts/approve.sh 產生（只有你）</span></div><div><code>test_plans/</code><span>有版本號的 Test Plan；已簽版本不改（Test Plan Builder）</span></div><div><code>recipes/</code><span>參數配方，每個版本一個資料夾（Recipe Tuner）</span></div><div><code>sim/</code><span>模擬沙盒的執行結果；正式資料不放這裡（Recipe Tuner）</span></div><div><code>rounds/</code><span>每輪不可變的設定、diff、preflight 與 Job Meta（Runner）</span></div><div><code>events/</code><span>Job 心跳與結束事件、給你的通知（只追加）（監控腳本、hook）</span></div><div><code>reports/analysis/</code><span>診斷日誌與圖表（暫存，可清理）（Analyzer）</span></div><div><code>reports/daily/</code><span>日報（Report-Writer）</span></div><div><code>reports/drafts/</code><span>週報、R&amp;D／客戶文件、里程碑報告的草稿（Report-Writer）</span></div><div><code>reports/final/</code><span>Gate C 後的定版文件；永久保留（Report-Writer（需 Gate C））</span></div><div><code>cleanup/</code><span>清理清單與資料摘要 digest（Data Cleaner）</span></div><div><code>skill-lab/</code><span>執行中新寫的 skill 草稿與使用紀錄；與正式 skill 隔離（各 agent（自己的子資料夾））</span></div><div><code>scripts/</code><span>強制性腳本：guard.py（hook 共用）、submit_job.sh、cleanup.sh、approve.sh、notify_human.py（人工維護）</span></div></div></div>
+    <div class="grid-3" style="margin-top:16px;">
+      <div class="card"><div class="card-title" style="margin-bottom:8px;">template_claude 專屬</div><div class="folder-list"><div><code>CLAUDE.md</code><span>所有 agent 共同遵守的規則（Claude Code 自動載入）</span></div><div><code>.claude/agents/</code><span>PM、7 個功能 agent、10 個專用子 agent 的定義；以 <code>claude --agent pm</code> 啟動 PM</span></div><div><code>.claude/skills/</code><span>選定後的正式 skill（目前只有選擇流程說明）</span></div><div><code>.claude/settings.json</code><span>權限規則（allow／ask／deny）與 hook 設定</span></div></div></div>
+      <div class="card"><div class="card-title" style="margin-bottom:8px;">template_cursor 專屬</div><div class="folder-list"><div><code>AGENTS.md</code><span>所有 agent 共同遵守的規則</span></div><div><code>.cursor/rules/</code><span>pm-orchestrator.mdc：PM 的流程與派工規則（給主 agent，alwaysApply）</span></div><div><code>.cursor/agents/</code><span>7 個功能 agent、10 個專用子 agent 的定義</span></div><div><code>.cursor/skills/</code><span>選定後的正式 skill（目前只有選擇流程說明）</span></div><div><code>.cursor/hooks.json</code><span>hook 設定：寫檔與 shell 指令前呼叫 scripts/guard.py</span></div><div><code>.cursor/cli.json</code><span>CLI 權限規則（allow／deny）</span></div></div></div>
+      <div class="card"><div class="card-title" style="margin-bottom:8px;">template_opencode 專屬</div><div class="folder-list"><div><code>AGENTS.md</code><span>所有 agent 共同遵守的規則</span></div><div><code>opencode.jsonc</code><span>專案設定與全域權限規則</span></div><div><code>.opencode/agents/</code><span>pm（primary）、7 個功能 agent、10 個專用子 agent（hidden）</span></div><div><code>.opencode/skills/</code><span>選定後的正式 skill（目前只有選擇流程說明）</span></div><div><code>.opencode/plugins/</code><span>guardrails.ts：工具執行前呼叫 scripts/guard.py，拒絕就擲出錯誤</span></div></div></div>
+    </div>
+
+    <div class="section-title" id="verify"><span>試點前要驗證的事</span><span class="badge">全部尚未實測</span></div>
+    <div class="card"><ol class="num"><li>三種工具都能讓功能 agent 再派自己的子 agent（例如 researcher → researcher-code-scout）。</li><li><code>guard.py</code> 在三種工具的 hook 中收到的輸入欄位與文件一致，拒絕時 agent 真的被擋下。</li><li>Cursor 本機 <code>agent -p</code> 會不會執行 <code>hooks.json</code>；不會的話 Cursor 只能靠權限與腳本。</li><li>Claude Code 與 OpenCode 在無頭模式下遇到 <code>ask</code> 是拒絕還是等待。</li><li><code>approve.sh</code> → <code>submit_job.sh</code> 的 git commit 比對流程在真實輪次上可行。</li><li>Cursor 的模型 ID 以 <code>agent --list-models</code> 確認；OpenCode 權限中 <code>resource</code> 的路徑語意。</li><li>三種工具在這台電腦都還沒安裝；hook 指令假設執行環境有 <code>python3</code> 與 <code>git</code>（DGX 端）。</li></ol></div>
+
+    <footer>來源：PM_agenticFramework/prd.md、_framework_data.py（由 _generate.py 產生）；角色職責沿用 agent_role_specs/01–09；CLI 功能依 code.claude.com、cursor.com/docs、opencode.ai/docs 與 Cursor 本機內建說明，開源 skill 均已確認 GitHub 上存在。</footer>
+  </div>

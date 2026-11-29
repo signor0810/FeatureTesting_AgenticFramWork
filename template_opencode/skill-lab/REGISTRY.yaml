@@ -1,0 +1,8 @@
+# 每個 skill-lab 草稿一筆
+skills: []
+#  - id: anl-drift-first-check
+#    owner: analyzer
+#    purpose: 先檢查資料漂移再看參數效果
+#    created: 2026-11-29
+#    status: draft        # draft | trial | proposed | promoted | archived
+#    uses: {success: 0, fail: 0}

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "command": "python3 scripts/guard.py --tool cursor",
+        "matcher": "Write",
+        "failClosed": true
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "python3 scripts/guard.py --tool cursor --event shell",
+        "failClosed": true
+      }
+    ],
+    "stop": [
+      {
+        "command": "python3 scripts/notify_human.py --tool cursor --event stop"
+      }
+    ]
+  }
+}

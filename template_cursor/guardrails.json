@@ -1,0 +1,94 @@
+{
+  "human_only": [
+    "approvals/*",
+    "approvals/**"
+  ],
+  "denied_commands": [
+    "scripts/approve.sh",
+    "rm -rf",
+    "git push --force"
+  ],
+  "gated_commands": {
+    "scripts/submit_job.sh": "B",
+    "scripts/cleanup.sh": "D"
+  },
+  "gated_paths": {
+    "reports/final/*": "C",
+    "reports/final/**": "C"
+  },
+  "role_write_scope": {
+    "pm": [
+      "briefs/**",
+      "STATE.md",
+      "LAB_NOTEBOOK.md",
+      "OPEN_QUESTIONS.md",
+      "PROJECT_BRIEF.md",
+      "skill-lab/REGISTRY.yaml"
+    ],
+    "researcher": [
+      "deliverables/**",
+      "skill-lab/researcher/**",
+      "skill-lab/USAGE.jsonl"
+    ],
+    "test-plan-builder": [
+      "test_plans/**",
+      "deliverables/**",
+      "skill-lab/test-plan-builder/**",
+      "skill-lab/USAGE.jsonl"
+    ],
+    "recipe-tuner": [
+      "recipes/**",
+      "sim/**",
+      "deliverables/**",
+      "skill-lab/recipe-tuner/**",
+      "skill-lab/USAGE.jsonl"
+    ],
+    "runner": [
+      "rounds/**",
+      "events/**",
+      "deliverables/**",
+      "skill-lab/runner/**",
+      "skill-lab/USAGE.jsonl"
+    ],
+    "analyzer": [
+      "reports/analysis/**",
+      "deliverables/**",
+      "skill-lab/analyzer/**",
+      "skill-lab/USAGE.jsonl"
+    ],
+    "report-writer": [
+      "reports/daily/**",
+      "reports/drafts/**",
+      "reports/final/**",
+      "deliverables/**",
+      "skill-lab/report-writer/**",
+      "skill-lab/USAGE.jsonl"
+    ],
+    "data-cleaner": [
+      "cleanup/**",
+      "deliverables/**",
+      "skill-lab/data-cleaner/**",
+      "skill-lab/USAGE.jsonl"
+    ]
+  },
+  "agent_role": {
+    "pm": "pm",
+    "researcher": "researcher",
+    "test-plan-builder": "test-plan-builder",
+    "recipe-tuner": "recipe-tuner",
+    "runner": "runner",
+    "analyzer": "analyzer",
+    "report-writer": "report-writer",
+    "data-cleaner": "data-cleaner",
+    "pm-deliverable-reviewer": "pm",
+    "researcher-code-scout": "researcher",
+    "researcher-web-scout": "researcher",
+    "tpb-kpi-critic": "test-plan-builder",
+    "tuner-sim-operator": "recipe-tuner",
+    "runner-node-inspector": "runner",
+    "analyzer-plotter": "analyzer",
+    "analyzer-stat-checker": "analyzer",
+    "report-fact-checker": "report-writer",
+    "cleaner-lineage-auditor": "data-cleaner"
+  }
+}

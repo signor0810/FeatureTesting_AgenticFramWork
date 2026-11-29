@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Shell(git)",
+      "Shell(python3)"
+    ],
+    "deny": [
+      "Write(approvals/**)",
+      "Shell(rm)",
+      "Read(.env*)",
+      "Read(secrets/**)"
+    ]
+  }
+}

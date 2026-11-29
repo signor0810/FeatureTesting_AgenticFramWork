@@ -1,0 +1,13 @@
+{
+  // 草稿：OpenCode 專案設定。agents 在 .opencode/agents/，plugin 在 .opencode/plugins/（自動載入）。
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["AGENTS.md"],
+  // 最後符合的規則生效。無頭模式（opencode run）下 ask 會被拒絕還是等待，待試點確認。
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "allow" },
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
+    { "action": "shell", "resource": "scripts/approve.sh *", "effect": "deny" },
+    { "action": "edit", "resource": "approvals/**", "effect": "deny" }
+  ]
+}
